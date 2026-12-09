@@ -4,6 +4,13 @@ All notable changes to the Sudoo.sh browser extension. The version follows the S
 
 ## Unreleased
 
+### Documentation
+
+- **README:** `npm run lint` also runs the docs check, `npm test` also covers the GitHub box, the docs
+  check, and the optional host permissions are all three local addresses, not only `http://localhost`.
+- **README test:** `tests/readme.test.ts` fails when the README misses a permission or host permission of the manifest,
+  the Chrome version, an npm script, or a button name that the screens show.
+
 ### Changed
 
 - **Docs check:** `scripts/check-docs.mjs` (run by `npm run lint`, `npm run check` and the pre-commit hook) fails when a
