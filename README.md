@@ -87,7 +87,8 @@ The extension asks for as little as it can, and for the rest only when you turn 
 | `https://github.com/*` | When you switch on **Show on GitHub** | To show the box on GitHub pages. Switching it off gives it back. |
 | `notifications` | When you switch on **Notify me** | To show the notifications. Switching it off gives it back. |
 
-The manifest lists `https://*/*` (and this computer's own `http://localhost`) as **optional** host permissions: the
+The manifest lists `https://*/*` (and this computer's own `http://localhost/*`, `http://127.0.0.1/*` and
+`http://*.localhost/*`) as **optional** host permissions: the
 extension cannot know your panel's address in advance, so it may ask for one address at a time. It never asks for
 all of them, and installing it asks for none.
 
@@ -117,8 +118,9 @@ You need Node.js 22 or later (an LTS release).
 ```bash
 npm ci
 npm run build        # dist/chrome, dist/firefox and release/sudoo-extension-<version>-{chrome,firefox}.zip
-npm run lint         # Biome and the TypeScript check
-npm test             # Vitest: signing, the API client against the mock panel, matching, the vault
+npm run lint         # Biome, the TypeScript check and the docs check
+npm test             # Vitest: signing, the API client against the mock panel, matching, the vault, the GitHub box
+                     # checks, the docs check and this README
 npm run check        # all three, as CI runs them
 ```
 
