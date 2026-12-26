@@ -106,8 +106,14 @@ export async function saveSettings(change: Partial<Settings>): Promise<Settings>
 
 // ---- secrets -------------------------------------------------------------------------------------------------
 
+/** Credentials as they are kept. */
+interface SavedCredentials extends Credentials {
+  /** The address they were saved for; missing in those of earlier versions. */
+  origin?: string;
+}
+
 /** Read the credentials in memory, by panel id. */
-const getSessionSecrets = () => read<Record<string, Credentials>>(session(), "secrets", {});
+const getSessionSecrets = () => read<Record<string, SavedCredentials>>(session(), "secrets", {});
 /** Read the sealed credentials on disk, by panel id. */
 const getSealed = () => read<Record<string, Sealed>>(local(), "sealed", {});
 /** Read the vault header from disk. */
@@ -116,11 +122,14 @@ const getHeader = () => read<VaultHeader | null>(local(), "vault", null);
 /**
  * Read the credentials of a panel from memory.
  *
- * @param panelId - The panel's id.
- * @returns The credentials, or null when they are not available in this browser session.
+ * @param panel - The saved panel.
+ * @returns The credentials, or null when they are not available in this browser session or were saved for another
+ * address than the panel has.
  */
-export async function getCredentials(panelId: string): Promise<Credentials | null> {
-  return (await getSessionSecrets())[panelId] ?? null;
+export async function getCredentials(panel: PanelConfig): Promise<Credentials | null> {
+  const saved = (await getSessionSecrets())[panel.id];
+  if (!saved || (saved.origin !== undefined && saved.origin !== panel.origin)) return null;
+  return { token: saved.token, secret: saved.secret };
 }
 
 /**
@@ -163,24 +172,28 @@ export async function lockState(): Promise<LockState> {
 }
 
 /**
- * Keep the credentials of a panel in memory, and sealed on disk in passphrase mode.
+ * Save a panel, new or changed, together with its credentials: the credentials in memory, and sealed on disk in
+ * passphrase mode. Nothing is changed when they cannot be sealed.
  *
- * @param panelId - The panel's id.
- * @param credentials - The token and secret.
+ * @param panel - The panel.
+ * @param credentials - The token and secret for the panel's address.
  * @throws Error "locked" in passphrase mode while the vault is locked.
  */
-export async function setCredentials(panelId: string, credentials: Credentials): Promise<void> {
-  const secrets = await getSessionSecrets();
-  secrets[panelId] = credentials;
-  await session().set({ secrets });
-  const settings = await getSettings();
-  if (settings.secretMode === "passphrase") {
+export async function savePanel(panel: PanelConfig, credentials: Credentials): Promise<void> {
+  const saved: SavedCredentials = { ...credentials, origin: panel.origin };
+  const change: { panels?: PanelConfig[]; sealed?: Record<string, Sealed> } = {};
+  if ((await getSettings()).secretMode === "passphrase") {
     const key = await vaultKey();
     if (!key) throw new Error("locked");
-    const sealed = await getSealed();
-    sealed[panelId] = await seal(key, JSON.stringify(credentials));
-    await local().set({ sealed });
+    change.sealed = { ...(await getSealed()), [panel.id]: await seal(key, JSON.stringify(saved)) };
   }
+  const panels = await getPanels();
+  change.panels = panels.some((p) => p.id === panel.id)
+    ? panels.map((p) => (p.id === panel.id ? panel : p))
+    : [...panels, panel];
+  // the credentials name their address, so between these two writes nothing is sent to the address from before
+  await session().set({ secrets: { ...(await getSessionSecrets()), [panel.id]: saved } });
+  await local().set(change);
 }
 
 /**
@@ -199,7 +212,7 @@ export async function unlock(passphrase: string): Promise<boolean> {
   const secrets = await getSessionSecrets();
   for (const [id, value] of Object.entries(sealed)) {
     try {
-      secrets[id] = JSON.parse(await open(key, value)) as Credentials;
+      secrets[id] = JSON.parse(await open(key, value)) as SavedCredentials;
     } catch {
       // one damaged value: that panel asks for its token again
     }

@@ -16,9 +16,8 @@ import {
   type PanelConfig,
   removePanel,
   type Settings,
-  savePanels,
+  savePanel,
   saveSettings,
-  setCredentials,
   unlock,
 } from "../lib/store";
 import { MIN_PASSPHRASE } from "../lib/vault";
@@ -217,16 +216,13 @@ function panelForm(existing: PanelConfig | null): HTMLElement {
           const credentials = { token: token.value.trim(), secret: secret.value.trim() };
           try {
             await new PanelClient(address, credentials).get("/api/v1/instances?limit=1");
-            const panels = await getPanels();
-            const id = existing?.id ?? newId();
             const config: PanelConfig = {
-              id,
+              id: existing?.id ?? newId(),
               label: label.value.trim() || new URL(address).host,
               origin: address,
               addedAt: existing?.addedAt ?? Date.now(),
             };
-            await setCredentials(id, credentials);
-            await savePanels(existing ? panels.map((p) => (p.id === id ? config : p)) : [...panels, config]);
+            await savePanel(config, credentials);
             editing = null;
             await render();
           } catch (error) {

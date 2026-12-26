@@ -4,6 +4,11 @@ All notable changes to the Sudoo.sh browser extension. The version follows the S
 
 ## Unreleased
 
+### Fixed
+
+- **Changing a panel's address and its token is one step.** While the saved tokens are locked, nothing is changed and the
+  page asks to unlock first; a token is used only with the address it was saved for.
+
 ### Documentation
 
 - **README:** `npm run lint` also runs the docs check, `npm test` also covers the GitHub box, the docs

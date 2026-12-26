@@ -46,7 +46,7 @@ export async function hasHostPermission(origin: string): Promise<boolean> {
  * @returns The client, or null when no credentials are saved for it.
  */
 export async function clientFor(panel: PanelConfig): Promise<PanelClient | null> {
-  const credentials: Credentials | null = await getCredentials(panel.id);
+  const credentials: Credentials | null = await getCredentials(panel);
   return credentials ? new PanelClient(panel.origin, credentials) : null;
 }
 
